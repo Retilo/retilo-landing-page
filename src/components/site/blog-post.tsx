@@ -97,6 +97,43 @@ export function BlogPost({
           </a>
         </div>
 
+        {/* Consultation CTA */}
+        <div className="mt-6 rounded-2xl border border-border bg-card p-7">
+          <div className="flex items-start gap-4">
+            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-xl">
+              🧠
+            </div>
+            <div className="flex-1">
+              <p className="text-xs font-semibold uppercase tracking-widest text-amber-600">
+                Free Strategy Session
+              </p>
+              <h3 className="mt-1 text-base font-bold text-foreground">
+                Not sure what's right for your restaurant?
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Book a free 20-minute call with the Retilo team. We'll look at your current setup — platforms, reviews, marketing — and tell you exactly what to fix first. No pitch, no pressure.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <a
+                  href={`mailto:${siteConfig.inquiryEmail}?subject=Free Strategy Session&body=Hi, I read the Retilo blog and would like a free 20-min strategy session for my restaurant.`}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  Book a free call
+                  <IconArrowRight className="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href={`https://wa.me/917288807097?text=Hi, I read the Retilo blog and want a free strategy session for my restaurant.`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-foreground/25"
+                >
+                  WhatsApp us
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Back link */}
         <Link
           href="/blog"

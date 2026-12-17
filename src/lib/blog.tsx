@@ -8,7 +8,8 @@ export interface BlogPost {
   readTime: string
   category: string
   categoryColor: string
-  content: ReactNode
+  content?: ReactNode
+  contentMarkdown?: string
 }
 
 export const blogPosts: BlogPost[] = [
@@ -738,3 +739,7 @@ export const blogPosts: BlogPost[] = [
 export function getPostBySlug(slug: string): BlogPost | undefined {
   return blogPosts.find((p) => p.slug === slug)
 }
+
+// allBlogPosts is re-exported from get-all-posts.ts (server-only).
+// Don't add fs/path here — this file is shared between server and client bundles.
+export { blogPosts as allBlogPosts }

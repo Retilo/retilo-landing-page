@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
 
 import { BlogPost } from "@/components/site/blog-post"
-import { blogPosts, getPostBySlug } from "@/lib/blog"
+import { getAllPosts, getPost } from "@/lib/get-all-posts"
 import { siteConfig } from "@/config/site"
 
 interface Props {
@@ -10,12 +12,12 @@ interface Props {
 }
 
 export function generateStaticParams() {
-  return blogPosts.map((post) => ({ slug: post.slug }))
+  return getAllPosts().map((post) => ({ slug: post.slug }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
-  const post = getPostBySlug(slug)
+  const post = getPost(slug)
   if (!post) return {}
 
   return {
@@ -40,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params
-  const post = getPostBySlug(slug)
+  const post = getPost(slug)
   if (!post) notFound()
 
   const jsonLd = {
@@ -49,21 +51,16 @@ export default async function BlogPostPage({ params }: Props) {
     headline: post.title,
     description: post.description,
     datePublished: post.date,
-    author: {
-      "@type": "Organization",
-      name: siteConfig.siteName,
-      url: siteConfig.url,
-    },
-    publisher: {
-      "@type": "Organization",
-      name: siteConfig.siteName,
-      url: siteConfig.url,
-    },
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": `${siteConfig.url}/blog/${post.slug}`,
-    },
+    author: { "@type": "Organization", name: siteConfig.siteName, url: siteConfig.url },
+    publisher: { "@type": "Organization", name: siteConfig.siteName, url: siteConfig.url },
+    mainEntityOfPage: { "@type": "WebPage", "@id": `${siteConfig.url}/blog/${post.slug}` },
   }
+
+  const content = post.contentMarkdown ? (
+    <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.contentMarkdown}</ReactMarkdown>
+  ) : (
+    post.content
+  )
 
   return (
     <>
@@ -79,7 +76,7 @@ export default async function BlogPostPage({ params }: Props) {
         category={post.category}
         categoryColor={post.categoryColor}
       >
-        {post.content}
+        {content}
       </BlogPost>
     </>
   )

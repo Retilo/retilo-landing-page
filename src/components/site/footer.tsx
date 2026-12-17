@@ -19,6 +19,7 @@ const productLinks = [
   { href: "/#apps", label: "Retilo for Business" },
   { href: "/#apps", label: "Retilo Consumer App" },
   { href: "/dinein", label: "Table Booking" },
+  { href: "/pricing", label: "Pricing" },
   { href: siteConfig.appUrl, label: "Web Dashboard", external: true },
   { href: siteConfig.docsUrl, label: "Documentation", external: true },
 ]

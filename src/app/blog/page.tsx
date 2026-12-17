@@ -2,7 +2,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { IconArrowRight, IconClock } from "@tabler/icons-react"
 
-import { blogPosts } from "@/lib/blog"
+import { getAllPosts } from "@/lib/get-all-posts"
+
+const blogPosts = getAllPosts()
 
 export const metadata: Metadata = {
   title: "Blog — Restaurant Growth Tips for Indian Businesses",
