@@ -21,6 +21,8 @@ const SUCCESS = "#4ade80"
 
 type Step = "info" | "contact" | "done"
 
+const DEFAULT_HIGHLIGHTS = ["Food Quality", "Service", "Ambiance"]
+
 interface Place { placeId: string; name: string; address: string }
 
 interface Result {
@@ -105,6 +107,62 @@ function Btn({ children, loading, ...props }: React.ButtonHTMLAttributes<HTMLBut
     >
       {loading ? "Please wait…" : children}
     </button>
+  )
+}
+
+// ── Highlights tag input ───────────────────────────────────────────────────────
+function TagInput({ tags, onChange }: { tags: string[]; onChange: (t: string[]) => void }) {
+  const [input, setInput] = useState("")
+
+  const add = (val: string) => {
+    const v = val.trim().replace(/,/g, "").substring(0, 40)
+    if (v && !tags.includes(v) && tags.length < 10) onChange([...tags, v])
+    setInput("")
+  }
+
+  const remove = (t: string) => onChange(tags.filter(x => x !== t))
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <label style={{ fontSize: 13, fontWeight: 600, color: MUTED }}>What are you known for?</label>
+      <div style={{
+        display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center",
+        background: INPUT, border: `1px solid ${BORDER}`, borderRadius: 12,
+        padding: "10px 12px", minHeight: 50,
+      }}>
+        {tags.map(t => (
+          <span key={t} style={{
+            display: "inline-flex", alignItems: "center", gap: 5,
+            background: PURPLE + "30", border: `1px solid ${PURPLE}50`,
+            borderRadius: 20, padding: "3px 10px 3px 12px",
+            fontSize: 13, fontWeight: 500, color: TEXT,
+          }}>
+            {t}
+            <button
+              onClick={() => remove(t)}
+              style={{ background: "none", border: "none", color: MUTED, cursor: "pointer", padding: 0, lineHeight: 1, fontSize: 15 }}
+            >×</button>
+          </span>
+        ))}
+        <input
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(input) }
+            if (e.key === "Backspace" && !input && tags.length) remove(tags[tags.length - 1])
+          }}
+          onBlur={() => input.trim() && add(input)}
+          placeholder={tags.length === 0 ? "e.g. Biryani, Rooftop seating…" : "Add more…"}
+          style={{
+            background: "none", border: "none", outline: "none", color: TEXT,
+            fontSize: 13, fontFamily: "inherit", flex: 1, minWidth: 120,
+          }}
+        />
+      </div>
+      <p style={{ fontSize: 12, color: FAINT, margin: 0 }}>
+        Press Enter after each one · Customers tap these when writing their review
+      </p>
+    </div>
   )
 }
 
@@ -214,6 +272,7 @@ export default function StartClient() {
   const [selectedPlace, setSelected]  = useState<Place | null>(null)
   const [reviewUrl, setReviewUrl]     = useState("")
   const [showManualUrl, setManualUrl] = useState(false)
+  const [highlights, setHighlights]   = useState<string[]>(DEFAULT_HIGHLIGHTS)
   const [email, setEmail]             = useState("")
   const [phone, setPhone]             = useState("")
   const [loading, setLoading]         = useState(false)
@@ -252,7 +311,7 @@ export default function StartClient() {
       const res = await fetch(`${API}/v1/public/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessName, reviewUrl, email, phone }),
+        body: JSON.stringify({ businessName, reviewUrl, email, phone, highlights }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.message || "Something went wrong")
@@ -343,6 +402,8 @@ export default function StartClient() {
               />
             )}
 
+            <TagInput tags={highlights} onChange={setHighlights} />
+
             {/* Manual URL fallback */}
             {!selectedPlace && (
               <div>
@@ -396,12 +457,21 @@ export default function StartClient() {
             </div>
 
             {/* Summary pill */}
-            <div style={{ background: "#0f0f1f", border: `1px solid ${BORDER}`, borderRadius: 10, padding: "10px 14px", display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 16 }}>🏪</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{businessName}</div>
-                {selectedPlace && <div style={{ fontSize: 11, color: SUCCESS, marginTop: 1 }}>Google Maps connected</div>}
+            <div style={{ background: "#0f0f1f", border: `1px solid ${BORDER}`, borderRadius: 10, padding: "10px 14px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ fontSize: 16 }}>🏪</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{businessName}</div>
+                  {selectedPlace && <div style={{ fontSize: 11, color: SUCCESS, marginTop: 1 }}>Google Maps connected</div>}
+                </div>
               </div>
+              {highlights.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
+                  {highlights.map(h => (
+                    <span key={h} style={{ fontSize: 11, color: MUTED, background: BORDER, borderRadius: 20, padding: "2px 8px" }}>{h}</span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <Field
