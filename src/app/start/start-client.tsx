@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import dynamic from "next/dynamic"
 
 const QRCodeSVG = dynamic(() => import("qrcode.react").then(m => m.QRCodeSVG), { ssr: false })
@@ -17,8 +17,11 @@ const TEXT   = "#f1f5f9"
 const MUTED  = "#94a3b8"
 const FAINT  = "#475569"
 const INPUT  = "#0f0f1f"
+const SUCCESS = "#4ade80"
 
 type Step = "info" | "contact" | "done"
+
+interface Place { placeId: string; name: string; address: string }
 
 interface Result {
   slug: string
@@ -40,7 +43,8 @@ function Steps({ current }: { current: Step }) {
         <div key={s.key} style={{ display: "flex", alignItems: "center", flex: i < steps.length - 1 ? 1 : "none" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
             <div style={{
-              width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+              width: 28, height: 28, borderRadius: "50%", display: "flex",
+              alignItems: "center", justifyContent: "center",
               fontSize: 12, fontWeight: 700,
               background: i <= idx ? PURPLE : BORDER,
               color: i <= idx ? "#fff" : FAINT,
@@ -104,21 +108,136 @@ function Btn({ children, loading, ...props }: React.ButtonHTMLAttributes<HTMLBut
   )
 }
 
+// ── Places autocomplete field ──────────────────────────────────────────────────
+function PlacesField({
+  value, onChange, onSelect,
+}: {
+  value: string
+  onChange: (v: string) => void
+  onSelect: (place: Place) => void
+}) {
+  const [suggestions, setSuggestions] = useState<Place[]>([])
+  const [open, setOpen]               = useState(false)
+  const [searching, setSearching]     = useState(false)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+
+  const search = useCallback(async (q: string) => {
+    if (q.length < 2) { setSuggestions([]); setOpen(false); return }
+    setSearching(true)
+    try {
+      const res  = await fetch(`/api/places?q=${encodeURIComponent(q)}`)
+      const data = await res.json()
+      setSuggestions(data.predictions || [])
+      setOpen((data.predictions || []).length > 0)
+    } catch { setSuggestions([]) } finally { setSearching(false) }
+  }, [])
+
+  const handleChange = (v: string) => {
+    onChange(v)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => search(v), 400)
+  }
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener("mousedown", handler)
+    return () => document.removeEventListener("mousedown", handler)
+  }, [])
+
+  return (
+    <div ref={wrapRef} style={{ position: "relative" }}>
+      <label style={{ fontSize: 13, fontWeight: 600, color: MUTED, display: "block", marginBottom: 6 }}>
+        Restaurant / business name
+      </label>
+      <div style={{ position: "relative" }}>
+        <input
+          value={value}
+          onChange={e => handleChange(e.target.value)}
+          placeholder="e.g. Spice Garden, Bengaluru"
+          autoFocus
+          style={{
+            background: INPUT, border: `1px solid ${BORDER}`, borderRadius: 12,
+            padding: "13px 40px 13px 14px", fontSize: 15, color: TEXT, outline: "none",
+            fontFamily: "inherit", width: "100%", boxSizing: "border-box",
+            transition: "border-color 0.2s",
+          }}
+          onFocus={e => { e.currentTarget.style.borderColor = PURPLE; if (suggestions.length > 0) setOpen(true) }}
+          onBlur={e =>  { e.currentTarget.style.borderColor = BORDER  }}
+        />
+        {searching && (
+          <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 12, color: MUTED }}>
+            …
+          </span>
+        )}
+      </div>
+
+      {open && suggestions.length > 0 && (
+        <div style={{
+          position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 100,
+          background: "#1a1a2e", border: `1px solid ${BORDER}`, borderRadius: 14,
+          overflow: "hidden", boxShadow: "0 16px 48px rgba(0,0,0,0.6)",
+        }}>
+          {suggestions.map((s, i) => (
+            <button
+              key={s.placeId}
+              onMouseDown={e => { e.preventDefault(); onSelect(s); setOpen(false); setSuggestions([]) }}
+              style={{
+                display: "flex", alignItems: "flex-start", gap: 10, width: "100%",
+                padding: "12px 14px", background: "transparent", border: "none",
+                borderBottom: i < suggestions.length - 1 ? `1px solid ${BORDER}` : "none",
+                cursor: "pointer", textAlign: "left", fontFamily: "inherit",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "#25253a" }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "transparent" }}
+            >
+              <span style={{ fontSize: 16, marginTop: 1 }}>📍</span>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>{s.name}</div>
+                <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>{s.address}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Main page ──────────────────────────────────────────────────────────────────
 export default function StartClient() {
-  const [step, setStep]           = useState<Step>("info")
-  const [businessName, setBusiness] = useState("")
-  const [reviewUrl, setReviewUrl]   = useState("")
-  const [email, setEmail]           = useState("")
-  const [phone, setPhone]           = useState("")
-  const [loading, setLoading]       = useState(false)
-  const [error, setError]           = useState("")
-  const [result, setResult]         = useState<Result | null>(null)
-  const [copied, setCopied]         = useState(false)
+  const [step, setStep]               = useState<Step>("info")
+  const [businessName, setBusiness]   = useState("")
+  const [selectedPlace, setSelected]  = useState<Place | null>(null)
+  const [reviewUrl, setReviewUrl]     = useState("")
+  const [showManualUrl, setManualUrl] = useState(false)
+  const [email, setEmail]             = useState("")
+  const [phone, setPhone]             = useState("")
+  const [loading, setLoading]         = useState(false)
+  const [error, setError]             = useState("")
+  const [result, setResult]           = useState<Result | null>(null)
+  const [copied, setCopied]           = useState(false)
   const qrRef = useRef<HTMLDivElement>(null)
 
+  const handlePlaceSelect = (place: Place) => {
+    setBusiness(place.name)
+    setSelected(place)
+    // Build review URL from place_id — no manual paste needed
+    setReviewUrl(`https://search.google.com/local/writereview?placeid=${place.placeId}`)
+    setManualUrl(false)
+    setError("")
+  }
+
+  const clearPlace = () => {
+    setSelected(null)
+    setReviewUrl("")
+  }
+
   const goToContact = () => {
-    if (!businessName.trim()) { setError("Enter your restaurant name"); return }
+    if (!businessName.trim()) { setError("Enter your restaurant or business name"); return }
     setError("")
     setStep("contact")
   }
@@ -192,23 +311,67 @@ export default function StartClient() {
               </p>
             </div>
 
-            <Field
-              label="Restaurant / business name"
-              placeholder="e.g. Spice Garden"
-              value={businessName}
-              onChange={e => setBusiness(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && goToContact()}
-              autoFocus
-            />
+            {/* Business name + autocomplete */}
+            {selectedPlace ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label style={{ fontSize: 13, fontWeight: 600, color: MUTED }}>Restaurant / business name</label>
+                <div style={{
+                  display: "flex", alignItems: "center", gap: 10,
+                  background: "#0d1f14", border: `1px solid #166534`,
+                  borderRadius: 12, padding: "12px 14px",
+                }}>
+                  <span style={{ fontSize: 18 }}>✅</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: SUCCESS }}>{selectedPlace.name}</div>
+                    <div style={{ fontSize: 12, color: "#86efac", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selectedPlace.address}</div>
+                  </div>
+                  <button
+                    onClick={clearPlace}
+                    style={{ background: "none", border: "none", color: MUTED, fontSize: 16, cursor: "pointer", padding: "0 4px", lineHeight: 1 }}
+                    title="Clear"
+                  >×</button>
+                </div>
+                <p style={{ margin: 0, fontSize: 12, color: "#4ade80" }}>
+                  Connected to Google Maps — review link auto-detected
+                </p>
+              </div>
+            ) : (
+              <PlacesField
+                value={businessName}
+                onChange={v => { setBusiness(v); if (selectedPlace) setSelected(null) }}
+                onSelect={handlePlaceSelect}
+              />
+            )}
 
-            <Field
-              label="Your Google review link"
-              placeholder="https://g.page/r/…/review"
-              value={reviewUrl}
-              onChange={e => setReviewUrl(e.target.value)}
-              hint={`In Google Business Profile → Promote → Ask for reviews → Copy link`}
-              onKeyDown={e => e.key === "Enter" && goToContact()}
-            />
+            {/* Manual URL fallback */}
+            {!selectedPlace && (
+              <div>
+                {!showManualUrl ? (
+                  <button
+                    onClick={() => setManualUrl(true)}
+                    style={{ background: "none", border: "none", color: FAINT, fontSize: 12, cursor: "pointer", padding: 0, textDecoration: "underline", fontFamily: "inherit" }}
+                  >
+                    My business isn&apos;t showing up? Enter Google review URL manually →
+                  </button>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <Field
+                      label="Your Google review link"
+                      placeholder="https://g.page/r/…/review"
+                      value={reviewUrl}
+                      onChange={e => setReviewUrl(e.target.value)}
+                      hint="In Google Business Profile → Promote → Ask for reviews → Copy link"
+                    />
+                    <button
+                      onClick={() => { setManualUrl(false); setReviewUrl("") }}
+                      style={{ background: "none", border: "none", color: FAINT, fontSize: 12, cursor: "pointer", padding: 0, textAlign: "left", fontFamily: "inherit" }}
+                    >
+                      ← Back to search
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {error && <p style={{ margin: 0, fontSize: 13, color: "#f87171" }}>{error}</p>}
 
@@ -228,8 +391,17 @@ export default function StartClient() {
                 Where should we send it?
               </h2>
               <p style={{ margin: 0, fontSize: 14, color: MUTED, lineHeight: 1.6 }}>
-                We'll email you a login link to access your QR code and dashboard anytime.
+                We&apos;ll email you a login link to access your QR code and dashboard anytime.
               </p>
+            </div>
+
+            {/* Summary pill */}
+            <div style={{ background: "#0f0f1f", border: `1px solid ${BORDER}`, borderRadius: 10, padding: "10px 14px", display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 16 }}>🏪</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: TEXT, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{businessName}</div>
+                {selectedPlace && <div style={{ fontSize: 11, color: SUCCESS, marginTop: 1 }}>Google Maps connected</div>}
+              </div>
             </div>
 
             <Field
@@ -257,7 +429,7 @@ export default function StartClient() {
 
             <button
               onClick={() => { setStep("info"); setError("") }}
-              style={{ background: "none", border: "none", color: MUTED, fontSize: 13, cursor: "pointer", padding: 0 }}
+              style={{ background: "none", border: "none", color: MUTED, fontSize: 13, cursor: "pointer", padding: 0, fontFamily: "inherit" }}
             >
               ← Back
             </button>
@@ -308,7 +480,7 @@ export default function StartClient() {
                 style={{
                   width: "100%", padding: "13px", borderRadius: 14,
                   background: "transparent", border: `1px solid ${BORDER}`,
-                  color: copied ? "#4ade80" : MUTED, fontSize: 14, fontWeight: 600,
+                  color: copied ? SUCCESS : MUTED, fontSize: 14, fontWeight: 600,
                   cursor: "pointer", fontFamily: "inherit", transition: "color 0.2s",
                 }}
               >
