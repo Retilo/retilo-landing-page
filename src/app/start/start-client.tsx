@@ -170,12 +170,10 @@ export default function StartClient() {
     <div style={{ minHeight: "100svh", background: BG, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 16px", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
 
       {/* Logo */}
-      <div style={{ marginBottom: 40, display: "flex", alignItems: "center", gap: 10 }}>
-        <div style={{ width: 36, height: 36, borderRadius: 10, background: `linear-gradient(135deg, ${PURPLE}, ${PINK})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ fontSize: 18 }}>R</span>
-        </div>
-        <span style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: "-0.5px" }}>Retilo</span>
-      </div>
+      <a href="/" style={{ marginBottom: 40, display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
+        <img src="/logo.png" alt="Retilo" style={{ width: 36, height: 36, borderRadius: 10 }} />
+        <span style={{ fontSize: 20, fontWeight: 800, color: TEXT, letterSpacing: "-0.5px", fontFamily: "inherit" }}>retilo</span>
+      </a>
 
       {/* Card */}
       <div style={{ width: "100%", maxWidth: 440, background: CARD, borderRadius: 24, border: `1px solid ${BORDER}`, padding: "36px 32px", boxShadow: "0 24px 64px rgba(0,0,0,0.5)" }}>
@@ -336,11 +334,10 @@ export default function StartClient() {
         )}
       </div>
 
-      {/* Footer */}
       <p style={{ marginTop: 24, fontSize: 12, color: FAINT, textAlign: "center" }}>
-        By continuing you agree to our{" "}
-        <a href="/terms" style={{ color: MUTED }}>Terms</a> ·{" "}
-        <a href="/privacy" style={{ color: MUTED }}>Privacy</a>
+        <a href="/terms" style={{ color: FAINT }}>Terms</a>
+        {" · "}
+        <a href="/privacy" style={{ color: FAINT }}>Privacy</a>
       </p>
     </div>
   )
