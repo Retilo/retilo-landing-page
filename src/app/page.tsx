@@ -1,4 +1,5 @@
 import { siteConfig } from "@/config/site"
+import { RetiloDemo } from "@/components/retilo-demo-chat"
 
 import { Apps } from "./_sections/apps"
 import { CTA } from "./_sections/cta"
@@ -84,6 +85,7 @@ export default function LandingPage() {
       <Pricing />
       <FAQ />
       <CTA />
+      <RetiloDemo />
     </>
   )
 }

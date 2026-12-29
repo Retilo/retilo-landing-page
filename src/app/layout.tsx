@@ -10,6 +10,7 @@ import { Analytics } from "@/components/analytics"
 import { PostHogProvider } from "@/components/posthog-provider"
 import { Footer } from "@/components/site/footer"
 import { Navbar } from "@/components/site/navbar"
+import { RetiloDemo } from "@/components/retilo-demo-chat"
 
 const satoshi = localFont({
   variable: "--font-satoshi",
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
             <main className="flex-1">{children}</main>
             <Footer />
           </div>
+          <RetiloDemo />
           <Toaster theme="light" />
           <Analytics />
         </PostHogProvider>
